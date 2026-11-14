@@ -10,3 +10,4 @@ specfuzz_runs/
 csv_reports/
 json_reports/
 test_results.jsonl
+pdf_reports/
