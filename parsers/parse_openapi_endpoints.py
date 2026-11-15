@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import re
 
 
-def parse_openapi_endpoints(processed_spec: dict):
+def parse_openapi_endpoints(processed_spec: dict) -> ParsedDataPackage:
     parsed_endpoint_data = ParsedDataPackage()
     # print(json.dumps(processed_spec, indent=4))
     # sys.exit(1)

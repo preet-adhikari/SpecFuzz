@@ -4,14 +4,14 @@ from typing import List, Dict, Any, Optional
 
 # We're creating a dataclass here so that if we have different kind of APIs to parse, we can make sure that it follows this standard.
 
-# # 1. FLATTENED SERVER DATA
+# Server data
 @dataclass
 class ServerData:
     url: str
     description: Optional[str] = None
 
 
-# # 2. FLATTENED SECURITY DATA
+# Security Data
 @dataclass
 class ResolvedSecurity:
     """Represents a single lock and its mechanics."""
@@ -31,7 +31,7 @@ class SecurityRequirement:
     schemes: List[ResolvedSecurity] = field(default_factory=list)
 
 
-# # 3. THE ENDPOINT PACKAGE
+# Endpoint data
 @dataclass
 class PathEndpointData:
     path: str
@@ -45,7 +45,7 @@ class PathEndpointData:
     parameters: List[Dict[str, Any]] = field(default_factory=list)
 
 
-# # 4. THE FINAL PAYLOAD TO THE ORCHESTRATOR
+# Final payload
 @dataclass
 class ParsedDataPackage:
     # Security schemes is left empty and will be added in later versions to include token caching

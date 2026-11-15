@@ -13,24 +13,25 @@ from execution_engine.execution_engine import ExecutionEngine
 from execution_engine.execution_result import ExecutionResult
 from reporting_module.reporting_factory.base import ReportingFactory
 from shared.dto_contracts import TestRunResults
+from test_orchestrator.security_injector import SecurityInjector
 from test_results_storage.base import BaseStorageStrategy
 from validation_engine.validation_engine import ValidationEngine
 from validation_engine.validation_result import ValidationResult
 
 
 class TestOrchestrator:
+
     def __init__(
-        self, test_suite: list, seed: int, storage_strategy: BaseStorageStrategy
+        self,
+        test_suite: list,
+        seed: int,
+        storage_strategy: BaseStorageStrategy,
+        security_injector: SecurityInjector,
     ) -> None:
 
-        # Get the credentials from the .env file
-        self.credentials = {
-            "APIKEYAUTH": os.getenv("API_KEY", "spartan_123_default"),
-            "OAUTH2": os.getenv("OAUTH_TOKEN", "Bearer temp_oauth_token"),
-            # "BASICAUTH": os.getenv("BASIC_AUTH", "Basic admin:password123"),
-            "BASICAUTH": os.getenv("BASIC_AUTH", "kratos:sparta123"),
-        }
         self._seed = seed
+
+        self.security_injector = security_injector
 
         # Create the queue
         self.pending_queue = deque()
@@ -144,24 +145,16 @@ class TestOrchestrator:
         test_case = job["test_case"]
         security_instructions = test_case.get("security", [])
 
-        # For testing purposes
+        # TODO: Extract Content-Type dynamically from OpenAPI spec via TestGenerator
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
-        for sec in security_instructions:
-            if sec.get("in") == "header":
-                # Convert scheme name to uppercase to match our RAM dictionary keys
-                scheme = sec.get("scheme_name").upper()
-                token = self.credentials.get(scheme, "UNKNOWN_TOKEN")
-                if scheme == "BASICAUTH":
-                    encoded_token = base64.b64encode(token.encode("utf-8")).decode(
-                        "utf-8"
-                    )
-                    headers[sec.get("key_name")] = f"Basic {encoded_token}"
-                else:
-                    headers[sec.get("key_name")] = token
+        security_headers = self.security_injector.process_headers(security_instructions)
+
+        headers.update(security_headers)
 
         # Attach the finalized headers to the job state
         job["final_headers"] = headers
+
 
     def _fire_execution_engine(self, job):
         """Adapter that maps data and intercepts mocks before hitting the network."""

@@ -1,4 +1,5 @@
 import pprint
+from typing import List
 
 from ..parsed_endpoint_data import (
     ServerData,
@@ -54,7 +55,7 @@ def normalize_schema(processed_spec: dict) -> dict:
 
 # TODO move the parse_openapi_endpoints here
 # TODO Handle the server items by adding them to a data variable
-def handle_servers(server_items: dict):
+def handle_servers(server_items: dict) -> List:
     extracted_servers = []
     if "servers" in server_items:
         for server_item in server_items["servers"]:
@@ -179,7 +180,7 @@ def handle_servers(server_items: dict):
     return extracted_servers
 
 
-def handle_security(security_items: dict, securitySchemes=None):
+def handle_security(security_items: dict, securitySchemes=None) -> List | None:
     """
     Handles the security portion of the OpenAPI document. It extracts the necessary schemes, mechanics and scopes. Here, mechanics are the securityScheme contents like "type" and "scheme".
     """

@@ -13,6 +13,7 @@ import pprint
 
 
 from test_generator.test_generator import TestGenerator
+from test_orchestrator.security_injector import SecurityInjector
 from test_orchestrator.test_orchestrator import TestOrchestrator
 from test_results_storage.storage_factory.base import StorageFactory
 from validation_engine.validation_engine import ValidationEngine
@@ -73,7 +74,7 @@ def main():
 
         # TODO Pass an optional "seed" parameter to the args.spec_file and then pass it here
 
-        #TODO Can I only pass one strategy per test suite?
+        # TODO Can I only pass one strategy per test suite?
         result = TestGenerator(happy_path)
         test_suite = result.generate_test_cases(parsed_data)
 
@@ -84,10 +85,12 @@ def main():
             "database_name": "test_db",
         }
         active_storage = StorageFactory.get_storage("all", config)
+        security_injector = SecurityInjector()
         orchestrator = TestOrchestrator(
             test_suite=test_suite,
             seed = result.current_seed,
-            storage_strategy=active_storage
+            storage_strategy=active_storage,
+            security_injector=security_injector
         )
         final_test_data = orchestrator.execute_tests()
         active_reporters = []
