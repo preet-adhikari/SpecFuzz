@@ -1,7 +1,11 @@
+import json
 from unittest.mock import MagicMock
 
 import pytest
 
+from parsers.parsed_endpoint_data import ParsedDataPackage, PathEndpointData
+
+from test_generator.fuzzing_strategy import HappyPathStrategy
 from test_generator.test_generator import TestGenerator
 
 
@@ -28,7 +32,6 @@ class TestUnitTestGenerator:
         mock_operation.response = {}
         mock_operation.servers = None
 
-        # Inject the parameterized scheme dynamically
         mock_scheme = MagicMock()
         mock_scheme.scheme_name = scheme_name
         mock_scheme.mechanics = {"type": scheme_type, "in": "header"}
@@ -65,7 +68,6 @@ class TestUnitTestGenerator:
             )
         ]
 
-
         garbage_tests = [
             t
             for t in test_suite
@@ -78,10 +80,115 @@ class TestUnitTestGenerator:
         # The generator should create exactly the same amount of each
         assert len(happy_tests) == len(missing_tests) == len(garbage_tests)
 
-
         for ghost in missing_tests:
             assert ghost["security"][0]["inject_token"] == "<INJECT_MISSING>"
 
         for garbage in garbage_tests:
             assert garbage["security"][0]["inject_token"] == "<INJECT_GARBAGE>"
-        pass
+
+    @pytest.fixture
+    def dummy_package(self):
+        """Creates a complex DTO package to stress-test the PRNG sequence."""
+        dummy_operation = PathEndpointData(
+            path="/characters",
+            method="POST",
+            request_body={
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["name", "age", "is_god", "weapons"],
+                            "properties": {
+                                "name": {"type": "string"},
+                                "age": {
+                                    "type": "integer",
+                                    "minimum": 50,
+                                    "maximum": 1000,
+                                },
+                                "is_god": {"type": "boolean"},
+                                "weapons": {
+                                    "type": "array",
+                                    "items": {"type": "string"},
+                                },
+                                "stats": {
+                                    "type": "object",
+                                    "properties": {
+                                        "strength": {"type": "integer", "maximum": 10},
+                                        "rage": {"type": "integer", "maximum": 10},
+                                    },
+                                },
+                            },
+                        }
+                    }
+                }
+            },
+            response={},
+            security=[],
+            servers=[],
+            parameters=[],
+        )
+        return ParsedDataPackage(operations=[dummy_operation])
+
+    # def test_generator_determinism_with_fixed_seed(self, dummy_package):
+    #     seed_to_test = 12345
+
+    #     generator_A = TestGenerator(strategy=HappyPathStrategy(), seed=seed_to_test)
+    #     test_suite_A = generator_A.generate_test_cases(dummy_package)
+
+    #     generator_B = TestGenerator(strategy=HappyPathStrategy(), seed=seed_to_test)
+    #     test_suite_B = generator_B.generate_test_cases(dummy_package)
+
+    #     # 2. ASSERT: The randomly generated strings/payloads MUST be perfectly identical
+    #     assert (
+    #         test_suite_A == test_suite_B
+    #     ), "Determinism failed! The outputs diverged despite the same seed."
+
+    # def test_generator_diverges_with_different_seeds(self, dummy_package):
+    #     #Act
+    #     generator_A = TestGenerator(strategy=HappyPathStrategy(), seed=11111)
+    #     test_suite_A = generator_A.generate_test_cases(dummy_package)
+
+    #     generator_B = TestGenerator(strategy=HappyPathStrategy(), seed=99999)
+    #     test_suite_B = generator_B.generate_test_cases(dummy_package)
+
+    #     #Assert
+    #     assert (
+    #         test_suite_A != test_suite_B
+    #     ), "Generators produced identical output despite different seeds!"
+
+    def test_generator_determinism_with_fixed_seed(self, dummy_package):
+        seed_to_test = 12345
+
+        generator_A = TestGenerator(strategy=HappyPathStrategy(), seed=seed_to_test)
+        test_suite_A = generator_A.generate_test_cases(dummy_package)
+
+        generator_B = TestGenerator(strategy=HappyPathStrategy(), seed=seed_to_test)
+        test_suite_B = generator_B.generate_test_cases(dummy_package)
+
+        # Extract just the payload from the first test case in each suite
+        payload_A = test_suite_A[0].get("payload")
+        payload_B = test_suite_B[0].get("payload")
+
+        print("\n\n--- SAME SEED (12345) COMPARISON ---")
+        print(f"Payload A:\n{json.dumps(payload_A, indent=2)}")
+        print(f"Payload B:\n{json.dumps(payload_B, indent=2)}")
+        print("------------------------------------\n")
+
+        assert test_suite_A == test_suite_B
+
+    def test_generator_diverges_with_different_seeds(self, dummy_package):
+        generator_A = TestGenerator(strategy=HappyPathStrategy(), seed=11111)
+        test_suite_A = generator_A.generate_test_cases(dummy_package)
+
+        generator_B = TestGenerator(strategy=HappyPathStrategy(), seed=99999)
+        test_suite_B = generator_B.generate_test_cases(dummy_package)
+
+        payload_A = test_suite_A[0].get("payload")
+        payload_B = test_suite_B[0].get("payload")
+
+        print("\n\n--- DIFFERENT SEEDS (11111 vs 99999) COMPARISON ---")
+        print(f"Payload A (Seed 11111):\n{json.dumps(payload_A, indent=2)}")
+        print(f"Payload B (Seed 99999):\n{json.dumps(payload_B, indent=2)}")
+        print("------------------------------------\n")
+
+        assert test_suite_A != test_suite_B

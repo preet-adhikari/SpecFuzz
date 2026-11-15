@@ -41,6 +41,13 @@ def main():
         help="List of report formats to generate (e.g., --reports cli json csv)",
     )
 
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Random seed for exact test reproducibility",
+    )
+
     # Parse the arguments
     args = parser.parse_args()
 
@@ -65,19 +72,34 @@ def main():
         # Testing if FuzzingStrategy works
         happy_path = HappyPathStrategy()
         # missing_fields = MissingRequiredFieldsStrategy()
-        type_mismatch = TypeMismatchStrategy()
+        active_fuzzing_strategies = [
+            HappyPathStrategy(),
+            TypeMismatchStrategy(),
+            MissingRequiredFieldsStrategy(),
+        ]
         # print(json.dumps(asdict(parsed_data), indent=4))
         # print(type(parsed_data.operations))
         # print(parsed_data.operations.index("request_body"))
 
         # result, response = happy_path.generate_payload(schema, expected_response)
 
-        # TODO Pass an optional "seed" parameter to the args.spec_file and then pass it here
+        main_test_suite = []
+        main_random_seed = args.seed
 
-        # TODO Can I only pass one strategy per test suite?
-        result = TestGenerator(happy_path)
-        test_suite = result.generate_test_cases(parsed_data)
+        for strategy in active_fuzzing_strategies:
+            generator = TestGenerator(strategy, main_random_seed)
 
+            # Capture the locked-in seed from the first generator instance
+            if main_random_seed is None:
+                main_random_seed = generator.current_seed
+
+            strategy_test_suite = generator.generate_test_cases(parsed_data)
+            main_test_suite.extend(strategy_test_suite)
+
+        print(f"[*] Initializing SpecFuzz with Random Seed: {main_random_seed}")
+        print(
+            f"[*] Generated a total of {len(main_test_suite)} test cases across {len(active_fuzzing_strategies)} strategies."
+        )
         load_dotenv()
         config = {
             "base_directory": os.getenv("FILE_STORAGE_BASE_DIRECTORY"),
@@ -87,10 +109,10 @@ def main():
         active_storage = StorageFactory.get_storage("all", config)
         security_injector = SecurityInjector()
         orchestrator = TestOrchestrator(
-            test_suite=test_suite,
-            seed = result.current_seed,
+            test_suite=main_test_suite,
+            seed=main_random_seed,
             storage_strategy=active_storage,
-            security_injector=security_injector
+            security_injector=security_injector,
         )
         final_test_data = orchestrator.execute_tests()
         active_reporters = []
