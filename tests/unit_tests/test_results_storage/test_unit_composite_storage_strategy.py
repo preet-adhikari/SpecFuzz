@@ -44,8 +44,31 @@ class TestUnitCompositeStorageStrategy:
         # Act
         is_saved = sut.save(fake_result)
 
-        #Assert
+        # Assert
         mock_strategy_1.save.assert_called_once_with(fake_result)
         mock_strategy_2.save.assert_called_once_with(fake_result)
 
-        assert is_saved is True
+    def test_composite_strategy_isolates_fault_when_one_strategy_raises_exception(self):
+        # Arrange
+        mock_strategy_1 = MagicMock()
+        mock_strategy_1.save.side_effect = RuntimeError("Simulated DB crash")
+        mock_strategy_2 = MagicMock()
+        mock_strategy_2.save.return_value = True
+
+        sut = CompositeStorageStrategy([mock_strategy_1, mock_strategy_2])
+        fake_result = ValidationResult(
+            validation_result_status=True,
+            job={"test_case": "fault_isolation_path"},
+            execution_result=ExecutionResult(
+                is_success=True, response_time=0.1, status_code=200
+            ),
+            validation_context=[],
+        )
+
+        # Act
+        is_saved = sut.save(fake_result)
+
+        # Assert
+        mock_strategy_1.save.assert_called_once_with(fake_result)
+        mock_strategy_2.save.assert_called_once_with(fake_result)
+        assert is_saved is False

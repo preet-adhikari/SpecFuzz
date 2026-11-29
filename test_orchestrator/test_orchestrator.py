@@ -69,6 +69,39 @@ class TestOrchestrator:
             }
             self.pending_queue.append(job)
 
+    def _mark_job_as_dead(
+        self, job: dict, response_data: ExecutionResult | None = None
+    ) -> None:
+        job["status"] = "dead"
+        if response_data:
+            job["results"] = {
+                "status_code": response_data.status_code,
+                "error": response_data.error_message,
+            }
+        else:
+            job["results"] = {
+                "status_code": 502,
+                "error": "Max retries exceeded",
+            }
+        self.completed_jobs.append(job)
+        self.dead_jobs.append(job)
+        dead_job_validation = ValidationResult(
+            validation_result_status=False,
+            job=job,
+            execution_result=ExecutionResult(
+                error_message="Dead job. Max Tries exceeded",
+                is_success=False,
+                response_time=0.0,
+                status_code=502,
+                response_header=None,
+                response_body=None,
+                response_url=None,
+                is_retryable=False,
+            ),
+            validation_context=[],
+        )
+        self._send_data_to_test_results_storage(job, dead_job_validation)
+
     def execute_tests(self):
         """Main function to execute the tests"""
 
@@ -88,35 +121,7 @@ class TestOrchestrator:
                 print(
                     f"💀 Job died after {self.max_retries} attempts: {current_job['test_case']['endpoint']}"
                 )
-                current_job["status"] = "dead"
-
-                # Attaching mock result
-                current_job["results"] = {
-                    "status_code": 502,
-                    "error": "Max retries exceeded",
-                }
-
-                self.completed_jobs.append(current_job)
-                self.dead_jobs.append(current_job)
-
-                # Save the dead job to the JSONL file so the reporter sees it
-                dead_job_validation = ValidationResult(
-                    validation_result_status=False,
-                    job=current_job,
-                    execution_result=ExecutionResult(
-                        error_message="Dead job. Max Tries exceeded",
-                        is_success=False,
-                        response_time=0.0,
-                        status_code=502,
-                        response_header=None,
-                        response_body=None,
-                        response_url=None,
-                    ),
-                    validation_context=[],
-                )
-                self._send_data_to_test_results_storage(
-                    current_job,dead_job_validation
-                )
+                self._mark_job_as_dead(current_job)
                 continue
 
             # Token Injection
@@ -135,7 +140,9 @@ class TestOrchestrator:
 
             # Routing the Response
             self._route_response(current_job, response_data, validation_result)
-        final_test_data = self._storage.get_test_run_details(self._metadata["test_run_id"])
+        final_test_data = self._storage.get_test_run_details(
+            self._metadata["test_run_id"]
+        )
         print("Testing complete. Handing results back to engine.")
         return final_test_data
 
@@ -154,7 +161,6 @@ class TestOrchestrator:
 
         # Attach the finalized headers to the job state
         job["final_headers"] = headers
-
 
     def _fire_execution_engine(self, job):
         """Adapter that maps data and intercepts mocks before hitting the network."""
@@ -180,27 +186,22 @@ class TestOrchestrator:
         # Fire the real engine
         result = self.execution_engine.automate_http_request(request_payload)
 
-        # if result.is_success:
-        #     return {"status_code": 200, "error": None}
-        # else:
-        #     return {"status_code": 502, "error": result.error_message}
         return result
-        # return {
-        #     "status_code" : result.status_code,
-        #     "error" : result.error_message
-        # }
 
     # TODO: Check if additional logic is required for more cases of network errors
-    def _route_response(self, job, response_data, validation_result):
+    def _route_response(self, job, response_data: ExecutionResult, validation_result):
         """Routes the job based on network success or failure."""
         if getattr(
             response_data, "error_message", None
         ) or response_data.status_code in [429, 502, 503, 504]:
-            print(
-                f"⚠️ Structure error (Status {response_data.status_code}), pushing back to queue..."
-            )
-            job["status"] = "pending"
-            self.pending_queue.append(job)
+            if not response_data.is_retryable:
+                self._mark_job_as_dead(job, response_data)
+            else:
+                print(
+                    f"⚠️ Structure error (Status {response_data.status_code}), pushing back to queue..."
+                )
+                job["status"] = "pending"
+                self.pending_queue.append(job)
         else:
             job["status"] = "completed"
             job["results"] = {

@@ -2,7 +2,7 @@ from execution_engine.execution_result import ExecutionResult
 from validation_engine.validation_engine import ValidationEngine
 
 
-class TestValidationEngine:
+class TestIntegrationValidationEngine:
 
     def test_validation_engine_should_pass_valid_json_payload(self):
 

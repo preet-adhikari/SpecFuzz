@@ -36,7 +36,7 @@ class SecurityRequirement:
 class PathEndpointData:
     path: str
     method: str
-    servers: List[ServerData] = field(default_factory=list)
+    servers: ServerData | List[ServerData] | None = field(default_factory=list)
     # The list below represents an OR relationship.
     # The Orchestrator only needs to satisfy ONE of these SecurityRequirements.
     security: List[SecurityRequirement] = field(default_factory=list)

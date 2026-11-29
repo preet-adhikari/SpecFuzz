@@ -129,33 +129,6 @@ class TestUnitTestGenerator:
         )
         return ParsedDataPackage(operations=[dummy_operation])
 
-    # def test_generator_determinism_with_fixed_seed(self, dummy_package):
-    #     seed_to_test = 12345
-
-    #     generator_A = TestGenerator(strategy=HappyPathStrategy(), seed=seed_to_test)
-    #     test_suite_A = generator_A.generate_test_cases(dummy_package)
-
-    #     generator_B = TestGenerator(strategy=HappyPathStrategy(), seed=seed_to_test)
-    #     test_suite_B = generator_B.generate_test_cases(dummy_package)
-
-    #     # 2. ASSERT: The randomly generated strings/payloads MUST be perfectly identical
-    #     assert (
-    #         test_suite_A == test_suite_B
-    #     ), "Determinism failed! The outputs diverged despite the same seed."
-
-    # def test_generator_diverges_with_different_seeds(self, dummy_package):
-    #     #Act
-    #     generator_A = TestGenerator(strategy=HappyPathStrategy(), seed=11111)
-    #     test_suite_A = generator_A.generate_test_cases(dummy_package)
-
-    #     generator_B = TestGenerator(strategy=HappyPathStrategy(), seed=99999)
-    #     test_suite_B = generator_B.generate_test_cases(dummy_package)
-
-    #     #Assert
-    #     assert (
-    #         test_suite_A != test_suite_B
-    #     ), "Generators produced identical output despite different seeds!"
-
     def test_generator_determinism_with_fixed_seed(self, dummy_package):
         seed_to_test = 12345
 
@@ -174,6 +147,7 @@ class TestUnitTestGenerator:
         print(f"Payload B:\n{json.dumps(payload_B, indent=2)}")
         print("------------------------------------\n")
 
+        assert len(test_suite_A) > 0
         assert test_suite_A == test_suite_B
 
     def test_generator_diverges_with_different_seeds(self, dummy_package):
@@ -191,4 +165,5 @@ class TestUnitTestGenerator:
         print(f"Payload B (Seed 99999):\n{json.dumps(payload_B, indent=2)}")
         print("------------------------------------\n")
 
+        assert len(test_suite_A) > 0
         assert test_suite_A != test_suite_B

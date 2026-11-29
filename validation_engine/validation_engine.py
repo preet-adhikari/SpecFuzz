@@ -24,7 +24,20 @@ class ValidationEngine:
     ) -> ValidationResult:
         """Validates data by comparing the expected response with the executed response"""
 
-
+        if execution_engine_result.error_message:
+            return ValidationResult(
+                validation_result_status=False,
+                job=job,
+                execution_result=execution_engine_result,
+                validation_context=[
+                    {
+                        "field": "execution",
+                        "rule": "execution_error",
+                        "message": execution_engine_result.error_message,
+                    }
+                ],
+            )
+        
         expected_response_body = job.get("test_case", {}).get("expected_response") or {}
         for status_code in expected_response_body:
             if status_code == str(execution_engine_result.status_code):

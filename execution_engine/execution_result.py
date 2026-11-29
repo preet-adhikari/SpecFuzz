@@ -15,3 +15,4 @@ class ExecutionResult:
 
     # If request fails
     error_message: Optional[str] = None
+    is_retryable: bool = True

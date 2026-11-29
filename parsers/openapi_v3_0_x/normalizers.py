@@ -229,21 +229,6 @@ def handle_security(security_items: dict, securitySchemes=None) -> List | None:
                     )
                     continue
                 else:
-                    # Check if the scheme actually exists in securitySchemes
-                    # for security_scheme_name in security_item:
-                    #     if securitySchemes.get(security_scheme_name):
-                    #         extracted_resolved_security_schemes.append(
-                    #             ResolvedSecurity(
-                    #                 scheme_name=security_scheme_name,
-                    #                 mechanics=securitySchemes.get(security_scheme_name),
-                    #                 applied_scopes=(
-                    #                     security_item.get(security_scheme_name)
-                    #                     if security_item.get(security_scheme_name)
-                    #                     else []
-                    #                 ),
-                    #             )
-                    #         )
-                    # pass
                     for security_scheme_name in security_item:
                         if securitySchemes.get(security_scheme_name):
                             single_requirement = SecurityRequirement()
