@@ -14,4 +14,4 @@ test_results.jsonl
 pdf_reports/
 pdf_folder_path/
 .coverage
-.coveragerc
+.coveragerc.coverage

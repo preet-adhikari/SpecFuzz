@@ -64,24 +64,16 @@ def main():
 
     # Clearing the results file for testing
     open("test_results.jsonl", "w").close()
-    # parser_main(args.spec_file)
+
     try:
         parser = SpecFactory.peek_parser_type(args.spec_file)
         parsed_data = parser.parse()
-        # print(parsed_data)
-        # Testing if FuzzingStrategy works
-        happy_path = HappyPathStrategy()
-        # missing_fields = MissingRequiredFieldsStrategy()
+
         active_fuzzing_strategies = [
             HappyPathStrategy(),
             TypeMismatchStrategy(),
             MissingRequiredFieldsStrategy(),
         ]
-        # print(json.dumps(asdict(parsed_data), indent=4))
-        # print(type(parsed_data.operations))
-        # print(parsed_data.operations.index("request_body"))
-
-        # result, response = happy_path.generate_payload(schema, expected_response)
 
         main_test_suite = []
         main_random_seed = args.seed
@@ -104,7 +96,7 @@ def main():
         config = {
             "base_directory": os.getenv("FILE_STORAGE_BASE_DIRECTORY"),
             "connection_url": os.getenv("MONGODB_DATABASE_URL"),
-            "database_name": "test_db",
+            "database_name": os.getenv("MONGODB_DATABASE_NAME", "test_db"),
         }
         active_storage = StorageFactory.get_storage("all", config)
         security_injector = SecurityInjector()

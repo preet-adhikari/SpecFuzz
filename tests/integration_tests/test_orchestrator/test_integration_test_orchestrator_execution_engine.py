@@ -5,10 +5,10 @@ from test_orchestrator.test_orchestrator import TestOrchestrator
 from test_results_storage.base import BaseStorageStrategy
 
 
-class TestIntegrationTestOrchestrator:
+class TestIntegrationTestOrchestratorExecutionEngine:
 
     @patch("execution_engine.execution_engine.requests.Session.request")
-    def test_integration_orchestrator_executes_validates_and_saves_on_valid_response(
+    def test_integration_orchestrator_executes_and_hands_off_to_execution_engine_on_valid_response(
         self, mock_request, tmp_path, monkeypatch
     ):
         # Arrange
@@ -23,7 +23,7 @@ class TestIntegrationTestOrchestrator:
         mock_response.text = '{"status": "ok"}'
         mock_response.json.return_value = {"status": "ok"}
         mock_response.url = expected_url
-        mock_response.elapsed.total_seconds.return_value = 0.05
+        mock_response.iter_content.return_value = [b'{"status": "ok"}']           
         mock_request.return_value.__enter__.return_value = mock_response
 
         mock_storage = MagicMock(spec=BaseStorageStrategy)

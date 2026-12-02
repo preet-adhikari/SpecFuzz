@@ -7,8 +7,6 @@ from validation_engine.media_type_parser_strategy.json_media_type_parser_strateg
 
 def test_json_media_type_parser_strategy_should_return_dict_when_given_valid_bytes():
     """
-    Let's write a unit test.
-
     Unit Test 1: JSONMediaTypeParserStrategy should take in bytes as payload and parse it into a dictionary
             fake_response_in_bytes = mock data in bytes format
             sut is JSONMediaTypeParserStrategy returning dictionary in Python

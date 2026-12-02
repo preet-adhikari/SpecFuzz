@@ -8,6 +8,8 @@ import time
 
 
 class TestGenerator:
+    __test__ = False
+
     def __init__(self, strategy: FuzzingStrategy, seed: int | None = None):
         self._strategy = strategy
 

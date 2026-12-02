@@ -2,7 +2,7 @@ from execution_engine.execution_result import ExecutionResult
 from validation_engine.validation_engine import ValidationEngine
 
 
-class TestIntegrationValidationEngine:
+class TestUnitValidationEngine:
 
     def test_validation_engine_should_pass_valid_json_payload(self):
 
@@ -71,17 +71,15 @@ class TestIntegrationValidationEngine:
         }
 
         fake_api_response = ExecutionResult(
-            is_success=True,
-            response_time=0.224,
-            status_code=500
+            is_success=True, response_time=0.224, status_code=500
         )
 
         sut = ValidationEngine()
 
-        #Act
+        # Act
         result = sut.validate(job, fake_api_response)
 
-        #Assert
+        # Assert
         assert result.validation_result_status is False
         assert len(result.validation_context) == 1
 

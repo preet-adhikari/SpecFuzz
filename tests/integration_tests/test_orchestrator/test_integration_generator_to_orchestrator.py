@@ -9,7 +9,7 @@ from test_results_storage.base import BaseStorageStrategy
 
 
 class TestIntegrationGeneratorToOrchestrator:
-    def test_integration_generator_hands_off_full_batch_to_orchestrator_pending_queue(
+    def test_integration_test_generator_hands_off_full_batch_to_orchestrator_pending_queue(
         self,
     ):
         # Arrange

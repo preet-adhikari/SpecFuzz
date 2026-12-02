@@ -20,6 +20,7 @@ from validation_engine.validation_result import ValidationResult
 
 
 class TestOrchestrator:
+    __test__ = False
 
     def __init__(
         self,
@@ -134,7 +135,6 @@ class TestOrchestrator:
             # Execution
             response_data = self._fire_execution_engine(current_job)
 
-            # TODO : Data to the validation engine should be sent from here
             validation_engine = ValidationEngine()
             validation_result = validation_engine.validate(current_job, response_data)
 

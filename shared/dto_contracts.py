@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 
 @dataclass
 class TestCaseDetail:
+    __test__ = False
     endpoint: str
     method: str
     attempts: int
@@ -22,6 +23,7 @@ class TestCaseDetail:
 
 @dataclass
 class TestRunResults:
+    __test__ = False
     test_run_id: str
     timestamp: str
     crash_count: int
