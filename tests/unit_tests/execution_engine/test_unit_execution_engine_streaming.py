@@ -90,5 +90,6 @@ class TestUnitExecutionEngineStreaming:
         assert result.is_success is False
         assert result.response_body is None
         assert result.error_message is not None
+        assert result.is_retryable is False
 
         assert mock_response.__exit__.called or mock_response.close.called
