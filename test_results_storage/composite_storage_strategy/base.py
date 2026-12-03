@@ -11,12 +11,22 @@ class CompositeStorageStrategy(BaseStorageStrategy):
 
     def initialize_storage(self, test_run_metadata: dict) -> None:
         for strategy in self._strategies:
-            strategy.initialize_storage(test_run_metadata)
+            try:
+                strategy.initialize_storage(test_run_metadata)
+            except Exception as e:
+                strategy_name = strategy.__class__.__name__
+                print(f"[ERROR] {strategy_name} failed to initialize storage: {e}")
 
     def save(self, validation_result: ValidationResult) -> bool:
         successes = []
         for strategy in self._strategies:
-            is_success = strategy.save(validation_result)
+            try:
+                is_success = strategy.save(validation_result)
+            except Exception as e:
+                print(
+                    f"An exception occurred while trying to save the data in storage: {e}"
+                )
+                is_success = False
 
             if not is_success:
                 strategy_name = strategy.__class__.__name__
@@ -29,7 +39,13 @@ class CompositeStorageStrategy(BaseStorageStrategy):
     def save_batch(self, results: List[ValidationResult]) -> bool:
         successes = []
         for strategy in self._strategies:
-            is_success = strategy.save_batch(results)
+            try:
+                is_success = strategy.save_batch(results)
+            except Exception as e:
+                print(
+                    f"An exception occurred while trying to save the data in storage: {e}"
+                )
+                is_success = False
 
             if not is_success:
                 strategy_name = strategy.__class__.__name__
@@ -40,8 +56,7 @@ class CompositeStorageStrategy(BaseStorageStrategy):
         return all(successes)
 
     def get_summary(self, test_run_metadata_id: str) -> Any:
-        self._strategies[0].get_summary(test_run_metadata_id)
+        return self._strategies[0].get_summary(test_run_metadata_id)
 
     def get_test_run_details(self, test_run_metadata_id: str) -> Any:
         return self._strategies[0].get_test_run_details(test_run_metadata_id)
-

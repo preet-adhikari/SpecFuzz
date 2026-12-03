@@ -166,25 +166,34 @@ class MissingRequiredFieldsStrategy(FuzzingStrategy):
         self, schema: Dict[str, Any], expected_response: dict, http_method: str
     ) -> Any:
         # Build a perfectly valid payload first
-        valid_payload = self.base_generator.generate_payload(
+        valid_payload, _ = self.base_generator.generate_payload(
             schema, expected_response, http_method
         )
 
-        # If it's not an object or has no required fields, we can't break it this way
+        # If it's not an object or has no required fields, it can't be broken
         if schema.get("type") != "object" or not schema.get("required"):
-            return valid_payload
+            return valid_payload, expected_response
 
-        # The Sabotage: Pick a random required field and delete it
+        # Pick a random field and delete it
         required_fields = schema.get("required", [])
         field_to_remove = random.choice(required_fields)
 
         if field_to_remove in valid_payload:
             del valid_payload[field_to_remove]
 
-        return valid_payload
+        mutated_expected_response = {
+            "422": {
+                "description": "Unprocessable Entity. Payload is missing a required field."
+            },
+            "400": {
+                "description": "Bad Request. Payload is malformed or missing data."
+            },
+        }
+
+        return valid_payload, mutated_expected_response
 
     def generate_path_params(self, parameters: list) -> dict:
-        pass
+        return self.base_generator.generate_path_params(parameters)
 
 
 class TypeMismatchStrategy(FuzzingStrategy):
@@ -197,22 +206,31 @@ class TypeMismatchStrategy(FuzzingStrategy):
         self, schema: Dict[str, Any], expected_response, http_method: str
     ) -> Any:
         # Build a perfectly valid payload first
-        valid_payload = self.base_generator.generate_payload(
+        valid_payload, _ = self.base_generator.generate_payload(
             schema, expected_response, http_method
         )
 
         if schema.get("type") != "object" or not valid_payload:
-            return valid_payload
+            return valid_payload, expected_response
 
-        # The Sabotage: Pick a random property that we just generated
+        # Pick random property
         key_to_corrupt = random.choice(list(valid_payload.keys()))
 
-        # Replace the valid data with a wildly incorrect data type (an arbitrary dict)
+        # Replace the valid data with an incorrect data type
         valid_payload[key_to_corrupt] = {
             "corrupted_type": "I should not be a dictionary"
         }
 
-        return valid_payload
+        mutated_expected_response = {
+            "422": {
+                "description": "Unprocessable Entity. Payload violates schema constraints."
+            },
+            "400": {"description": "Bad Request"}
+        }
+
+        return valid_payload, mutated_expected_response
 
     def generate_path_params(self, parameters: list) -> dict:
-        pass
+        return self.base_generator.generate_path_params(parameters)
+
+    

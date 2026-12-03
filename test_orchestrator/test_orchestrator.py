@@ -13,24 +13,26 @@ from execution_engine.execution_engine import ExecutionEngine
 from execution_engine.execution_result import ExecutionResult
 from reporting_module.reporting_factory.base import ReportingFactory
 from shared.dto_contracts import TestRunResults
+from test_orchestrator.security_injector import SecurityInjector
 from test_results_storage.base import BaseStorageStrategy
 from validation_engine.validation_engine import ValidationEngine
 from validation_engine.validation_result import ValidationResult
 
 
 class TestOrchestrator:
+    __test__ = False
+
     def __init__(
-        self, test_suite: list, seed: int, storage_strategy: BaseStorageStrategy
+        self,
+        test_suite: list,
+        seed: int,
+        storage_strategy: BaseStorageStrategy,
+        security_injector: SecurityInjector,
     ) -> None:
 
-        # Get the credentials from the .env file
-        self.credentials = {
-            "APIKEYAUTH": os.getenv("API_KEY", "spartan_123_default"),
-            "OAUTH2": os.getenv("OAUTH_TOKEN", "Bearer temp_oauth_token"),
-            # "BASICAUTH": os.getenv("BASIC_AUTH", "Basic admin:password123"),
-            "BASICAUTH": os.getenv("BASIC_AUTH", "kratos:sparta123"),
-        }
         self._seed = seed
+
+        self.security_injector = security_injector
 
         # Create the queue
         self.pending_queue = deque()
@@ -68,6 +70,39 @@ class TestOrchestrator:
             }
             self.pending_queue.append(job)
 
+    def _mark_job_as_dead(
+        self, job: dict, response_data: ExecutionResult | None = None
+    ) -> None:
+        job["status"] = "dead"
+        if response_data:
+            job["results"] = {
+                "status_code": response_data.status_code,
+                "error": response_data.error_message,
+            }
+        else:
+            job["results"] = {
+                "status_code": 502,
+                "error": "Max retries exceeded",
+            }
+        self.completed_jobs.append(job)
+        self.dead_jobs.append(job)
+        dead_job_validation = ValidationResult(
+            validation_result_status=False,
+            job=job,
+            execution_result=ExecutionResult(
+                error_message="Dead job. Max Tries exceeded",
+                is_success=False,
+                response_time=0.0,
+                status_code=502,
+                response_header=None,
+                response_body=None,
+                response_url=None,
+                is_retryable=False,
+            ),
+            validation_context=[],
+        )
+        self._send_data_to_test_results_storage(job, dead_job_validation)
+
     def execute_tests(self):
         """Main function to execute the tests"""
 
@@ -87,35 +122,7 @@ class TestOrchestrator:
                 print(
                     f"💀 Job died after {self.max_retries} attempts: {current_job['test_case']['endpoint']}"
                 )
-                current_job["status"] = "dead"
-
-                # Attaching mock result
-                current_job["results"] = {
-                    "status_code": 502,
-                    "error": "Max retries exceeded",
-                }
-
-                self.completed_jobs.append(current_job)
-                self.dead_jobs.append(current_job)
-
-                # Save the dead job to the JSONL file so the reporter sees it
-                dead_job_validation = ValidationResult(
-                    validation_result_status=False,
-                    job=current_job,
-                    execution_result=ExecutionResult(
-                        error_message="Dead job. Max Tries exceeded",
-                        is_success=False,
-                        response_time=0.0,
-                        status_code=502,
-                        response_header=None,
-                        response_body=None,
-                        response_url=None,
-                    ),
-                    validation_context=[],
-                )
-                self._send_data_to_test_results_storage(
-                    current_job,dead_job_validation
-                )
+                self._mark_job_as_dead(current_job)
                 continue
 
             # Token Injection
@@ -128,13 +135,14 @@ class TestOrchestrator:
             # Execution
             response_data = self._fire_execution_engine(current_job)
 
-            # TODO : Data to the validation engine should be sent from here
             validation_engine = ValidationEngine()
             validation_result = validation_engine.validate(current_job, response_data)
 
             # Routing the Response
             self._route_response(current_job, response_data, validation_result)
-        final_test_data = self._storage.get_test_run_details(self._metadata["test_run_id"])
+        final_test_data = self._storage.get_test_run_details(
+            self._metadata["test_run_id"]
+        )
         print("Testing complete. Handing results back to engine.")
         return final_test_data
 
@@ -144,21 +152,12 @@ class TestOrchestrator:
         test_case = job["test_case"]
         security_instructions = test_case.get("security", [])
 
-        # For testing purposes
+        # TODO: Extract Content-Type dynamically from OpenAPI spec via TestGenerator
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
-        for sec in security_instructions:
-            if sec.get("in") == "header":
-                # Convert scheme name to uppercase to match our RAM dictionary keys
-                scheme = sec.get("scheme_name").upper()
-                token = self.credentials.get(scheme, "UNKNOWN_TOKEN")
-                if scheme == "BASICAUTH":
-                    encoded_token = base64.b64encode(token.encode("utf-8")).decode(
-                        "utf-8"
-                    )
-                    headers[sec.get("key_name")] = f"Basic {encoded_token}"
-                else:
-                    headers[sec.get("key_name")] = token
+        security_headers = self.security_injector.process_headers(security_instructions)
+
+        headers.update(security_headers)
 
         # Attach the finalized headers to the job state
         job["final_headers"] = headers
@@ -187,27 +186,22 @@ class TestOrchestrator:
         # Fire the real engine
         result = self.execution_engine.automate_http_request(request_payload)
 
-        # if result.is_success:
-        #     return {"status_code": 200, "error": None}
-        # else:
-        #     return {"status_code": 502, "error": result.error_message}
         return result
-        # return {
-        #     "status_code" : result.status_code,
-        #     "error" : result.error_message
-        # }
 
     # TODO: Check if additional logic is required for more cases of network errors
-    def _route_response(self, job, response_data, validation_result):
+    def _route_response(self, job, response_data: ExecutionResult, validation_result):
         """Routes the job based on network success or failure."""
         if getattr(
             response_data, "error_message", None
         ) or response_data.status_code in [429, 502, 503, 504]:
-            print(
-                f"⚠️ Structure error (Status {response_data.status_code}), pushing back to queue..."
-            )
-            job["status"] = "pending"
-            self.pending_queue.append(job)
+            if not response_data.is_retryable:
+                self._mark_job_as_dead(job, response_data)
+            else:
+                print(
+                    f"⚠️ Structure error (Status {response_data.status_code}), pushing back to queue..."
+                )
+                job["status"] = "pending"
+                self.pending_queue.append(job)
         else:
             job["status"] = "completed"
             job["results"] = {

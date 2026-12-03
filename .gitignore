@@ -1,3 +1,4 @@
+.DS_Store
 __pycache__/
 .venv/
 .vscode/
@@ -10,3 +11,7 @@ specfuzz_runs/
 csv_reports/
 json_reports/
 test_results.jsonl
+pdf_reports/
+pdf_folder_path/
+.coverage
+.coveragerc.coverage

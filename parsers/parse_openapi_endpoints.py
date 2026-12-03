@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import re
 
 
-def parse_openapi_endpoints(processed_spec: dict):
+def parse_openapi_endpoints(processed_spec: dict) -> ParsedDataPackage:
     parsed_endpoint_data = ParsedDataPackage()
     # print(json.dumps(processed_spec, indent=4))
     # sys.exit(1)
@@ -34,18 +34,9 @@ def parse_openapi_endpoints(processed_spec: dict):
     global_security = []
     if "security" in processed_spec:
         global_security = handle_security(processed_spec)
-        # print(json.dumps(global_security, indent=4))
-        # print(global_security)
-        # json_string = json.dumps(
-        #     global_security, default=lambda o: o.__dict__, indent=4
-        # )
-        # print(json_string)
-        # sys.exit(1)
-        pass
 
     # Process path and insert it
     if "paths" in processed_spec:
-        # print(json.dumps(processed_spec["paths"], indent=4))
 
         for route_path, path_items in processed_spec["paths"].items():
             path_servers = []

@@ -2,7 +2,7 @@ from execution_engine.execution_result import ExecutionResult
 from validation_engine.validation_engine import ValidationEngine
 
 
-class TestValidationEngine:
+class TestUnitValidationEngine:
 
     def test_validation_engine_should_pass_valid_json_payload(self):
 
@@ -28,11 +28,11 @@ class TestValidationEngine:
         }
 
         fake_api_response = ExecutionResult(
-            is_success=True,  # REQUIRED: Did the network call itself succeed?
-            response_time=0.145,  # REQUIRED: Simulated ping in seconds
-            status_code=200,  # OPTIONAL
-            response_header={"content-type": "application/json"},  # OPTIONAL
-            response_body=b'{"user_id": 1211, "status": "active"}',  # OPTIONAL: Notice the 'b' prefix for bytes!
+            is_success=True,  
+            response_time=0.145,  
+            status_code=200,  
+            response_header={"content-type": "application/json"},  
+            response_body=b'{"user_id": 1211, "status": "active"}',  
         )
         sut = ValidationEngine()
 
@@ -71,17 +71,15 @@ class TestValidationEngine:
         }
 
         fake_api_response = ExecutionResult(
-            is_success=True,
-            response_time=0.224,
-            status_code=500
+            is_success=True, response_time=0.224, status_code=404
         )
 
         sut = ValidationEngine()
 
-        #Act
+        # Act
         result = sut.validate(job, fake_api_response)
 
-        #Assert
+        # Assert
         assert result.validation_result_status is False
         assert len(result.validation_context) == 1
 

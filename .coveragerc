@@ -1,0 +1,18 @@
+[run]
+source =
+    execution_engine
+    parsers
+    reporting_module
+    shared
+    test_generator
+    test_orchestrator
+    test_results_storage
+    validation_engine
+    load_spec_file
+    spec_factory
+    spec_fuzz
+
+omit =
+    tests/*
+    */__pycache__/*
+    .venv/*
