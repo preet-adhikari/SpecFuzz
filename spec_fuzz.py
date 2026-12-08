@@ -118,8 +118,6 @@ def main():
         print(f"Publishing reports for formats: {args.reports}")
         report_orchestrator.publish_all_reports(final_test_data)
 
-        # validator = ValidationEngine("test_results.jsonl")
-        # validator.generate_report()
 
     except ValueError as e:
         print(f"⛔️{e}")
