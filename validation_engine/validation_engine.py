@@ -19,6 +19,12 @@ class ValidationEngine:
     #     self._test_case = test_case
     #     self._execution_engine_result = execution_engine_result
 
+    @staticmethod
+    def _normalize_content_type(content_type: str | None) -> str:
+        if not content_type:
+            return ""
+        return content_type.split(";", 1)[0].strip().lower()
+
     def validate(
         self, job: dict, execution_engine_result: ExecutionResult
     ) -> ValidationResult:
@@ -37,7 +43,7 @@ class ValidationEngine:
                     }
                 ],
             )
-        
+
         expected_response_body = job.get("test_case", {}).get("expected_response") or {}
         for status_code in expected_response_body:
             if status_code == str(execution_engine_result.status_code):
@@ -68,12 +74,18 @@ class ValidationEngine:
                         }
                         actual_content_type = headers_lower.get("content-type")
 
+                    normalized_actual = self._normalize_content_type(
+                        actual_content_type
+                    )
+
                     for expected_content_type in expected_content_types:
-                        print(f"Expected_content_type : {expected_content_type}")
-                        print(f"Actual_content_type : {actual_content_type}")
-                        if expected_content_type == actual_content_type:
+                        normalized_expected = self._normalize_content_type(
+                            expected_content_type
+                        )
+
+                        if normalized_expected == normalized_actual:
                             # TODO: Add more content types
-                            if expected_content_type == "application/json":
+                            if normalized_expected == "application/json":
                                 if execution_engine_result.response_body:
                                     try:
                                         parser_strategy = JSONMediaTypeParserStrategy()
@@ -95,8 +107,6 @@ class ValidationEngine:
                                                 actual_response=actual_response_json,
                                             )
                                         )
-
-                                        # validator_factory =
 
                                         return ValidationResult(
                                             validation_result_status,
