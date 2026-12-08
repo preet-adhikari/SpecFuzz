@@ -1,0 +1,141 @@
+openapi: 3.0.3
+info:
+  title: Restful-API.dev Multi-Method Demo
+  version: 1.0.0
+servers:
+  - url: https://api.restful-api.dev
+paths:
+  /objects:
+    get:
+      summary: List all objects
+      responses:
+        "200":
+          description: A JSON array of objects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - id
+                    - name
+                  properties:
+                    id:
+                      type: string
+                    name:
+                      type: string
+    post:
+      summary: Create a new object
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    year:
+                      type: integer
+                    price:
+                      type: number
+      responses:
+        "200":
+          description: Object created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - name
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  createdAt:
+                    type: string
+        "400":
+          description: Bad request on invalid payload
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /objects/1:
+    get:
+      summary: Get a single object by ID
+      responses:
+        "200":
+          description: A single object
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - name
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+    put:
+      summary: Update an object (reserved ID returns 405)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                data:
+                  type: object
+                  properties:
+                    year:
+                      type: integer
+      responses:
+        "200":
+          description: Object updated
+          content:
+            application/json:
+              schema:
+                type: object
+        "405":
+          description: Reserved ID cannot be modified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+    delete:
+      summary: Delete an object (reserved ID returns 405)
+      responses:
+        "200":
+          description: Object deleted
+          content:
+            application/json:
+              schema:
+                type: object
+        "405":
+          description: Reserved ID cannot be deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
